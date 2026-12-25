@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { DEAD_WALL, SEATS, seatWind } from '@mj/rules';
 import type { Seat, TableState } from '@mj/rules';
 import type { RoomState } from '@mj/protocol';
 import { useCountdown, useGame, useMuted, useStore } from '../game/hooks';
 import { sound } from '../game/sound';
-import { IconBot, IconExit, IconSound } from './icons';
+import { speaker } from '../game/banter';
+import { IconBot, IconChat, IconExit, IconSound } from './icons';
 import { WIND, fmtScore, posOf } from './seats';
 
 export interface Callout {
@@ -14,15 +15,23 @@ export interface Callout {
   tone: 'chi' | 'pong' | 'kong' | 'win' | 'flower';
 }
 
+/** 電腦對手講的一句話。 */
+export interface Bubble {
+  id: number;
+  seat: Seat;
+  text: string;
+}
+
 interface HudProps {
   room: RoomState;
   table: TableState | null;
   viewSeat: Seat;
   callouts: Callout[];
+  bubbles?: Bubble[];
   demo: boolean;
 }
 
-function Plate({ seat, room, table, viewSeat, callout }: { seat: Seat; room: RoomState; table: TableState | null; viewSeat: Seat; callout?: Callout }) {
+function Plate({ seat, room, table, viewSeat, callout, bubble }: { seat: Seat; room: RoomState; table: TableState | null; viewSeat: Seat; callout?: Callout; bubble?: Bubble }) {
   const { turn, autoPlay } = useGame();
   const info = room.seats[seat];
   const pos = posOf(seat, viewSeat);
@@ -59,14 +68,20 @@ function Plate({ seat, room, table, viewSeat, callout }: { seat: Seat; room: Roo
           {callout.text}
         </span>
       )}
+      {bubble && !callout && (
+        <span key={`b${bubble.id}`} className="bubble" role="status">
+          {bubble.text}
+        </span>
+      )}
     </div>
   );
 }
 
-export function Hud({ room, table, viewSeat, callouts, demo }: HudProps) {
+export function Hud({ room, table, viewSeat, callouts, bubbles = [], demo }: HudProps) {
   const store = useStore();
   const { autoPlay, conn, restarting } = useGame();
   const muted = useMuted();
+  const banterOn = useSyncExternalStore(speaker.subscribe, speaker.isEnabled);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const playing = table?.phase === 'playing';
 
@@ -97,6 +112,17 @@ export function Hud({ room, table, viewSeat, callouts, demo }: HudProps) {
               託管
             </button>
           )}
+          {room.seats.some((x) => x?.isBot) && (
+            <button
+              className={`tool tool-chat${banterOn ? '' : ' tool-off'}`}
+              aria-label={banterOn ? '關閉電腦垃圾話' : '開啟電腦垃圾話'}
+              aria-pressed={banterOn}
+              title={banterOn ? '電腦垃圾話:開' : '電腦垃圾話:關'}
+              onClick={() => speaker.setEnabled(!banterOn)}
+            >
+              <IconChat off={!banterOn} />
+            </button>
+          )}
           <button className="tool" aria-label={muted ? '開啟音效' : '關閉音效'} aria-pressed={!muted} onClick={() => sound.setMuted(!muted)}>
             <IconSound off={muted} />
           </button>
@@ -107,7 +133,7 @@ export function Hud({ room, table, viewSeat, callouts, demo }: HudProps) {
       </div>
 
       {SEATS.map((s) => (
-        <Plate key={s} seat={s} room={room} table={table} viewSeat={viewSeat} callout={callouts.find((c) => c.seat === s)} />
+        <Plate key={s} seat={s} room={room} table={table} viewSeat={viewSeat} callout={callouts.find((c) => c.seat === s)} bubble={bubbles.find((b) => b.seat === s)} />
       ))}
 
       {(conn !== 'online' || restarting) && (

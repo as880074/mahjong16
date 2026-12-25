@@ -1536,3 +1536,55 @@ button {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* 電腦對手的垃圾話泡泡 */
+.bubble {
+  position: absolute;
+  z-index: 4;
+  max-width: min(46vw, 300px);
+  width: max-content;
+  padding: 7px 13px;
+  border-radius: 14px;
+  font: 600 15px/1.45 var(--sans, inherit);
+  color: #1c2a25;
+  background: #fff8ea;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
+  white-space: normal;
+  text-align: left;
+  pointer-events: none;
+  animation: pop 0.24s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.plate-top .bubble {
+  top: calc(100% + 10px);
+  left: 50%;
+  translate: -50% 0;
+}
+.plate-bottom .bubble {
+  bottom: calc(100% + 10px);
+  left: 12px;
+}
+.plate-left .bubble {
+  left: calc(100% + 12px);
+  top: 50%;
+  translate: 0 -50%;
+}
+.plate-right .bubble {
+  right: calc(100% + 12px);
+  top: 50%;
+  translate: 0 -50%;
+}
+.tool-off {
+  opacity: 0.55;
+}
+@media (max-height: 480px) {
+  .bubble {
+    font-size: 13px;
+    padding: 5px 10px;
+    max-width: min(40vw, 240px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bubble {
+    animation: none;
+  }
+}
