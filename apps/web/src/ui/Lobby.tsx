@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { AiLevel } from '@mj/rules';
 import { useGame, useStore } from '../game/hooks';
-import { syncRoomParam } from '../game/client';
+import { isLocalOnly, syncRoomParam } from '../game/client';
 import { Logo } from './icons';
 import { TileView } from './Tile';
 
@@ -23,6 +23,7 @@ function loadLevel(): AiLevel {
 
 export function Lobby() {
   const store = useStore();
+  const localOnly = isLocalOnly();
   const { conn, guest, busy, joinError } = useGame();
   const [level, setLevel] = useState<AiLevel>(loadLevel);
   const [code, setCode] = useState('');
@@ -105,6 +106,18 @@ export function Lobby() {
           </button>
         </div>
 
+        {localOnly ? (
+          <>
+            <div className="menu-sep" aria-hidden />
+            <div className="menu-block">
+              <div className="menu-title">
+                <h2>朋友同桌</h2>
+              </div>
+              <p className="hint">這是單機版:牌局直接在你的瀏覽器裡進行,不需要連線。朋友同桌要另外架設連線伺服器才能使用。</p>
+            </div>
+          </>
+        ) : (
+          <>
         <div className="menu-sep" aria-hidden />
 
         <div className="menu-block">
@@ -146,6 +159,8 @@ export function Lobby() {
             {joinError ? `找不到房間 ${joinError.roomId}:${joinError.message}` : '開房後把連結傳給朋友,空位由電腦補上。'}
           </p>
         </div>
+          </>
+        )}
       </section>
     </main>
   );

@@ -76,3 +76,12 @@ Caddy 會自動申請 HTTPS 憑證。部署後可用端對端測試驗證正式�
 ```bash
 E2E_URL=https://mj.example.com node e2e/run.cjs
 ```
+
+## 單機版(GitHub Pages)
+
+`.github/workflows/pages.yml` 會在每次推送到 `main` 時,以 `VITE_STATIC=1` 打包並發佈到 GitHub Pages:
+<https://as880074.github.io/mahjong16/>
+
+單機版的規則引擎與三家電腦直接在瀏覽器裡執行(`apps/web/src/game/localTransport.ts`),不需要伺服器。
+GitHub Pages 只能放靜態檔,所以這個版本**只有單人練習**;朋友同桌仍需要用上面的方式部署 `apps/server`。
+本機也可以在網址後加 `?local=1` 試單機模式。
