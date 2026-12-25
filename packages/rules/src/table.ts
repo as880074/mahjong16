@@ -126,6 +126,10 @@ export function applyEvent(t: TableState, e: GameEvent): void {
       break;
     }
     case 'win': {
+      // 放槍胡:胡的那張已在贏家攤開的手牌裡,從放槍者的棄牌河拿掉,免得同一張牌出現兩次
+      if (e.from !== null && t.lastDiscard?.seat === e.from && t.lastDiscard.tile === e.tile) {
+        t.discards[e.from].pop();
+      }
       t.hands = e.hands.map((h) => sortTiles([...h]));
       t.result = { type: 'win', seat: e.seat, from: e.from, tile: e.tile, score: e.score, deltas: e.deltas };
       t.phase = 'ended';

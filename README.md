@@ -1,0 +1,50 @@
+# 十六張
+
+原創的台灣 16 張麻將即時多人網頁遊戲。目標與任務拆分見 [docs/goal.md](docs/goal.md),台數表見 [docs/tai-table.md](docs/tai-table.md)。
+
+## 結構
+
+| 路徑 | 內容 |
+|---|---|
+| `packages/rules` | 純函式規則:牌、胡牌判定、狀態機、算台、電腦對手 |
+| `packages/protocol` | 連線協定型別與執行期驗證 |
+| `apps/server` | Node.js + Socket.IO 權威伺服器 |
+| `apps/web` | React + Three.js 前端 |
+
+## 開發
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev:server
+```
+
+```bash
+pnpm dev:web
+```
+
+前端開發伺服器在 <http://localhost:5173>,會把 `/api` 與 `/socket.io` 轉給 3001 埠的伺服器。
+
+## 測試
+
+```bash
+pnpm test
+```
+
+```bash
+pnpm typecheck
+```
+
+## 正式執行
+
+```bash
+pnpm build
+```
+
+```bash
+PORT=3001 DATABASE_URL=postgres://user:pass@localhost/mahjong pnpm start
+```
+
+伺服器會一併供應 `apps/web/dist`。沒有設定 `DATABASE_URL` 時使用記憶體儲存(重啟即消失)。反向代理設定範例在 `deploy/Caddyfile`。
