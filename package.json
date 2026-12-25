@@ -1,0 +1,19 @@
+{
+  "name": "mahjong16",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm --filter @mj/web build",
+    "dev:server": "pnpm --filter @mj/server dev",
+    "dev:web": "pnpm --filter @mj/web dev",
+    "start": "pnpm --filter @mj/server start"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8",
+    "tsx": "^4.19.2",
+    "@types/node": "^22.10.0"
+  }
+}
