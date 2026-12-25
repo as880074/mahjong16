@@ -25,6 +25,8 @@ export interface ServerOptions {
   botDelayMs?: number;
   /** 沒有真人連線時房間保留多久,預設 60s。 */
   graceMs?: number;
+  /** 對局中斷線後多久才由電腦代打;預設 0(立刻)。正式環境由 main.ts 設為數秒。 */
+  disconnectAutoMs?: number;
   /** 連線票券效期,預設 30s。 */
   ticketTtlMs?: number;
   /** 蓋在 DEFAULT_ROOM_CONFIG 上的伺服器預設(turnMs、claimMs…;不受 schema 上下限限制)。 */
@@ -76,6 +78,7 @@ export function createServer(opts: ServerOptions = {}): MjServer {
     ai: opts.ai ?? defaultAi,
     botDelayMs: opts.botDelayMs ?? 700,
     graceMs: opts.graceMs ?? 60_000,
+    disconnectAutoMs: opts.disconnectAutoMs ?? 0,
     defaultConfig: opts.defaultConfig ?? {},
     log,
   });

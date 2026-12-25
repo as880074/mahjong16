@@ -14,7 +14,13 @@ async function main(): Promise<void> {
   await store.init();
 
   const botDelayMs = process.env.BOT_DELAY_MS !== undefined ? Number(process.env.BOT_DELAY_MS) : undefined;
-  const server = createServer({ store, botDelayMs: Number.isFinite(botDelayMs) ? botDelayMs : undefined });
+  const dropMs = Number(process.env.DISCONNECT_AUTO_MS ?? 5000);
+  const server = createServer({
+    store,
+    botDelayMs: Number.isFinite(botDelayMs) ? botDelayMs : undefined,
+    // 重新整理或短暫斷線不會立刻被電腦接手
+    disconnectAutoMs: Number.isFinite(dropMs) ? dropMs : 5000,
+  });
   const actual = await server.listen(port, host);
   console.log(`[server] listening on :${actual} (db: ${store.kind})`);
 

@@ -37,6 +37,20 @@ pnpm test
 pnpm typecheck
 ```
 
+端對端測試(真瀏覽器 + 真伺服器:單人練習含重整、四個瀏覽器同桌、斷網 10 秒):
+
+```bash
+pnpm e2e
+```
+
+壓力測試(100 桌同時):
+
+```bash
+pnpm stress
+```
+
+驗收狀態見 [docs/acceptance.md](docs/acceptance.md)。
+
 ## 正式執行
 
 ```bash

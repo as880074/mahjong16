@@ -92,13 +92,16 @@ export function GameScreen({ room, demo }: { room: RoomState; demo: boolean }) {
       {table && table.phase !== 'waiting' && (
         <div className="bottom">
           {table.phase === 'playing' && <ActionBar viewSeat={viewSeat} />}
-          <HandStrip
-            table={table}
-            options={options}
-            onDiscard={(tile) => {
-              if (store.act({ type: 'discard', tile })) sound.play('select');
-            }}
-          />
+          {/* 牌局結束後四家手牌都攤在牌桌上(3D 場景負責),不再重複顯示手牌列 */}
+          {table.phase === 'playing' && (
+            <HandStrip
+              table={table}
+              options={options}
+              onDiscard={(tile) => {
+                if (store.act({ type: 'discard', tile })) sound.play('select');
+              }}
+            />
+          )}
         </div>
       )}
       {table && showResult && <ResultScreen room={room} table={table} viewSeat={viewSeat} />}

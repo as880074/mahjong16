@@ -57,6 +57,8 @@ export interface RoomManagerOptions {
   botDelayMs: number;
   /** 沒有任何真人連線時,房間保留多久。 */
   graceMs: number;
+  /** 對局中斷線後,過多久才改由電腦代打(短暫斷線、重新整理不會被搶走回合)。0 = 立刻。 */
+  disconnectAutoMs?: number;
   /** 蓋在 DEFAULT_ROOM_CONFIG 上的伺服器預設(測試用來縮短時限)。 */
   defaultConfig: Partial<RoomConfig>;
   log: (msg: string, err?: unknown) => void;
@@ -73,6 +75,8 @@ interface SeatState {
   /** 連續出牌逾時次數。 */
   timeouts: number;
   rematch: boolean;
+  /** 斷線後等待轉託管的計時器。 */
+  dropTimer?: unknown;
 }
 
 interface TurnState {
@@ -239,6 +243,10 @@ export class RoomManager {
       return;
     }
     room.seats[seat]!.connected = true;
+    if (room.seats[seat]!.dropTimer !== undefined) {
+      this.o.clock.clearTimeout(room.seats[seat]!.dropTimer);
+      room.seats[seat]!.dropTimer = undefined;
+    }
     this.cancelGrace(room);
     conn.emit('game:snapshot', this.snapshot(room, seat));
     this.broadcastState(room);
@@ -252,7 +260,19 @@ export class RoomManager {
     const seat = this.seatOf(room, conn.userId);
     if (seat === null) return;
     room.seats[seat]!.connected = false;
-    if (room.phase === 'playing') this.setAutoPlay(room, seat, true);
+    if (room.phase === 'playing') {
+      const wait = this.o.disconnectAutoMs ?? 0;
+      const st = room.seats[seat]!;
+      if (wait <= 0) this.setAutoPlay(room, seat, true);
+      else {
+        if (st.dropTimer !== undefined) this.o.clock.clearTimeout(st.dropTimer);
+        st.dropTimer = this.o.clock.setTimeout(() => {
+          st.dropTimer = undefined;
+          // 還是同一個人、還沒回來、牌局還在進行,才交給電腦
+          if (room.seats[seat] === st && !st.connected && !st.isBot && room.phase === 'playing') this.setAutoPlay(room, seat, true);
+        }, wait);
+      }
+    }
     this.broadcastState(room);
     this.afterMembershipChange(room);
   }
