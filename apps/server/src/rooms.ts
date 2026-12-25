@@ -860,9 +860,11 @@ export class RoomManager {
     if (!at) return;
     const { room, seat } = at;
     const g = room.game;
-    if (!g || room.phase !== 'playing') return conn.emit('room:error', ERR.notPlaying);
+    // 回應晚到是正常競態:別家搶先胡/碰,這一輪(甚至整局)已經裁決完了。
+    // 這時玩家沒有做錯事,安靜忽略,不要跳錯誤訊息。
+    if (!g || room.phase !== 'playing') return;
     const c = room.claims?.seats.get(seat);
-    if (g.phase !== 'claim' || !c) return conn.emit('room:error', ERR.notYourTurn);
+    if (g.phase !== 'claim' || !c) return;
     const ch = p.data as ClaimChoice;
     const o = c.options;
     const offered =

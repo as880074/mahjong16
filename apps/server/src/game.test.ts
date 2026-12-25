@@ -347,9 +347,9 @@ d('完整牌局(真規則引擎)', () => {
     const noKong = [...Array(34).keys()].find((t) => !opts.concealedKongs.includes(t))!;
     await bad('game:action', { type: 'concealedKong', tile: noKong });
     await bad('game:action', { type: 'addedKong', tile: noKong });
-    // 現在是出牌階段,不能回應
-    await bad('game:claim', { type: 'pass' });
-    await bad('game:claim', { type: 'win' });
+    // 現在是出牌階段:晚到/多餘的回應會被安靜忽略(不回錯誤,狀態不變;下面的 bad() 會確認事件數沒變)
+    s.emit('game:claim', { type: 'pass' });
+    s.emit('game:claim', { type: 'win' });
     // 對局中不能 ready / rematch
     await bad('room:ready', true);
     await bad('room:rematch');

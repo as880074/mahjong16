@@ -170,9 +170,9 @@ describe('計時與託管(假時鐘)', () => {
 
     clock.advance(CLAIM - 1);
     expect(b.gameEvents().length).toBe(n);
-    // 不是自己被問的人回應會被拒
+    // 不是自己被問的人回應:安靜忽略(可能只是晚到),不回錯誤、狀態不變
     mgr.claim(b, { type: 'pass' });
-    expect(b.last('room:error')).toBeTruthy();
+    expect(b.last('room:error')).toBeFalsy();
     // 沒被提供的選項會被拒,而且狀態不變
     mgr.claim(c, { type: 'pong' });
     expect(c.last('room:error')).toBeTruthy();
