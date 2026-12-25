@@ -89,5 +89,15 @@ GitHub Pages 只能放靜態檔,所以這個版本**只有單人練習**;朋友�
 ## 電腦垃圾話
 
 電腦對手有四種原創個性(嗆聲老闆、碎念阿姨、理論派、緊張新手),依名字固定分配。吃碰槓、胡牌、放槍、流局、
-你想太久時會講話:畫面出現對話泡泡,並用瀏覽器內建的語音合成唸出來(`apps/web/src/game/banter.ts`)。
-牌桌右上角的對話按鈕可以關掉;靜音時只顯示泡泡不出聲。裝置沒有中文語音時也只顯示泡泡。
+你想太久時會講話:畫面出現對話泡泡,同時播放該句的語音(`apps/web/src/game/banter.ts`)。
+牌桌右上角的對話按鈕可以關掉;靜音時只顯示泡泡不出聲。
+
+語音檔在 `apps/web/public/voice/`(149 句,約 1.5 MB),是用開源語音合成模型 Kokoro-82M(Apache-2.0,
+經 sherpa-onnx 執行)預先產生的,不依賴裝置有沒有中文語音。台詞改過之後要重新產生:
+
+```bash
+pnpm exec tsx tools/dump-banter.ts > /tmp/banter.json
+python3 tools/gen-voices.py /tmp/banter.json <kokoro-multi-lang-v1_0 模型目錄> apps/web/public/voice
+```
+
+測試會檢查每句台詞都有對應的語音檔。

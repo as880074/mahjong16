@@ -118,7 +118,10 @@ export function Hud({ room, table, viewSeat, callouts, bubbles = [], demo }: Hud
               aria-label={banterOn ? '關閉電腦垃圾話' : '開啟電腦垃圾話'}
               aria-pressed={banterOn}
               title={banterOn ? '電腦垃圾話:開' : '電腦垃圾話:關'}
-              onClick={() => speaker.setEnabled(!banterOn)}
+              onClick={() => {
+                speaker.setEnabled(!banterOn);
+                if (banterOn) sound.stopVoice();
+              }}
             >
               <IconChat off={!banterOn} />
             </button>

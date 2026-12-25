@@ -1,7 +1,7 @@
 /**
  * 電腦對手的垃圾話:四種原創個性,各有自己的台詞與說話聲調。
- * 台詞用瀏覽器內建的語音合成唸出來(沒有中文語音的裝置就只顯示對話泡泡)。
- * 純邏輯(挑台詞、冷卻)與發聲分開,前者可以單元測試。
+ * 每句台詞都有預先產生的語音檔(public/voice/<個性>/<事件>-<編號>.mp3,由 tools/gen-voices.py 產生)。
+ * 台詞改了要重跑該工具,不然語音會對不上。
  */
 export type BanterEvent =
   | 'start' // 開局
@@ -22,8 +22,6 @@ export interface Persona {
   id: string;
   /** 個性簡述(給文件與測試看)。 */
   title: string;
-  pitch: number;
-  rate: number;
   /** 話多的程度:0–1,越高越愛講。 */
   chatty: number;
   lines: Record<BanterEvent, string[]>;
@@ -33,8 +31,6 @@ export const PERSONAS: Persona[] = [
   {
     id: 'boss',
     title: '愛嗆聲的老闆型',
-    pitch: 0.75,
-    rate: 1.05,
     chatty: 0.8,
     lines: {
       start: ['今天誰要請宵夜,先講好。', '皮繃緊一點,我今天手氣很順。', '來來來,學費準備好了沒?'],
@@ -55,8 +51,6 @@ export const PERSONAS: Persona[] = [
   {
     id: 'auntie',
     title: '碎念的阿姨型',
-    pitch: 1.35,
-    rate: 1.1,
     chatty: 0.9,
     lines: {
       start: ['哎唷,打小一點啦,我今天買菜錢而已。', '大家手下留情喔。', '我很久沒打了,不要欺負我。'],
@@ -77,8 +71,6 @@ export const PERSONAS: Persona[] = [
   {
     id: 'scholar',
     title: '裝懂的理論派',
-    pitch: 1.0,
-    rate: 0.92,
     chatty: 0.6,
     lines: {
       start: ['根據機率,今天我會贏。', '先聲明,我都是算過才打的。', '請多指教,雖然結果我已經知道了。'],
@@ -99,8 +91,6 @@ export const PERSONAS: Persona[] = [
   {
     id: 'rookie',
     title: '緊張的新手型',
-    pitch: 1.5,
-    rate: 1.15,
     chatty: 0.7,
     lines: {
       start: ['我、我才剛學會,請手下留情。', '這樣擺對嗎?算了先開始。', '我昨天看了教學影片,應該沒問題。'],
@@ -151,6 +141,10 @@ export interface BanterLine {
   seat: number;
   text: string;
   persona: Persona;
+  /** 語音檔路徑(相對於網站根目錄)。 */
+  clip: string;
+  /** 播放速率:同一種個性坐在不同座位時聲音略有不同。 */
+  rate: number;
 }
 
 /** 挑台詞:控制頻率(全桌與單一座位的冷卻)、同一句不連講。 */
@@ -180,47 +174,26 @@ export class Banter {
     this.lastAt = now;
     this.seatAt.set(seat, now);
     this.lastText.set(seat, text);
-    return { seat, text, persona };
+    const clip = `voice/${persona.id}/${event}-${pool.indexOf(text)}.mp3`;
+    return { seat, text, persona, clip, rate: 1 + ((seat % 4) - 1.5) * 0.03 };
   }
 }
 
-// ---------------------------------------------------------------- 發聲
+// ---------------------------------------------------------------- 開關
 
-const VOICE_KEY = 'mj16.banter';
+const KEY = 'mj16.banter';
 
-/** 用瀏覽器語音合成把台詞唸出來。沒有中文語音就不出聲(泡泡照樣顯示)。 */
-export class Speaker {
-  private voice: SpeechSynthesisVoice | null = null;
+/** 垃圾話(泡泡與語音)的開關,記在瀏覽器裡。語音檔由 sound.playVoice 播。 */
+class BanterSwitch {
   private enabled = true;
   private listeners = new Set<() => void>();
 
   constructor() {
     try {
-      this.enabled = typeof localStorage === 'undefined' || localStorage.getItem(VOICE_KEY) !== '0';
+      this.enabled = typeof localStorage === 'undefined' || localStorage.getItem(KEY) !== '0';
     } catch {
       this.enabled = true;
     }
-    if (this.synth()) {
-      this.loadVoice();
-      this.synth()!.addEventListener?.('voiceschanged', () => this.loadVoice());
-    }
-  }
-
-  private synth(): SpeechSynthesis | null {
-    return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
-  }
-
-  private loadVoice(): void {
-    const voices = this.synth()?.getVoices() ?? [];
-    const rank = (v: SpeechSynthesisVoice) => {
-      const lang = v.lang.replace('_', '-').toLowerCase();
-      if (lang === 'zh-tw' || lang.startsWith('zh-hant-tw')) return 0;
-      if (lang.startsWith('zh-hant') || lang === 'zh-hk') return 2;
-      if (lang.startsWith('cmn') || lang === 'zh-cn' || lang.startsWith('zh')) return 1;
-      return 9;
-    };
-    const best = voices.filter((v) => rank(v) < 9).sort((a, b) => rank(a) - rank(b))[0];
-    this.voice = best ?? null;
   }
 
   subscribe = (fn: () => void): (() => void) => {
@@ -228,48 +201,17 @@ export class Speaker {
     return () => this.listeners.delete(fn);
   };
 
-  /** 垃圾話(泡泡與語音)是否開啟。 */
   isEnabled = (): boolean => this.enabled;
 
   setEnabled(on: boolean): void {
     this.enabled = on;
     try {
-      localStorage.setItem(VOICE_KEY, on ? '1' : '0');
+      localStorage.setItem(KEY, on ? '1' : '0');
     } catch {
       /* 存不了就算了 */
     }
-    if (!on) this.stop();
     for (const fn of this.listeners) fn();
-  }
-
-  stop(): void {
-    try {
-      this.synth()?.cancel();
-    } catch {
-      /* ignore */
-    }
-  }
-
-  /** 唸一句;important 會插隊打斷正在講的。 */
-  say(line: BanterLine, opts: { muted: boolean; important?: boolean }): void {
-    const synth = this.synth();
-    if (!synth || !this.enabled || opts.muted || typeof SpeechSynthesisUtterance === 'undefined') return;
-    if (!this.voice) this.loadVoice();
-    if (!this.voice) return;
-    try {
-      if (opts.important) synth.cancel();
-      else if (synth.speaking || synth.pending) return; // 不排隊:講話不能落後牌局
-      const u = new SpeechSynthesisUtterance(line.text);
-      u.voice = this.voice;
-      u.lang = this.voice.lang;
-      u.pitch = line.persona.pitch;
-      u.rate = line.persona.rate;
-      u.volume = 0.9;
-      synth.speak(u);
-    } catch {
-      /* 語音失敗不影響牌局 */
-    }
   }
 }
 
-export const speaker = new Speaker();
+export const speaker = new BanterSwitch();

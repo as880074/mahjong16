@@ -44,10 +44,10 @@ export function GameScreen({ room, demo }: { room: RoomState; demo: boolean }) {
       const id = ++bubbleId.current;
       setBubbles((list) => [...list.filter((b) => b.seat !== seat), { id, seat, text: line.text }]);
       setTimeout(() => setBubbles((list) => list.filter((b) => b.id !== id)), 2200 + line.text.length * 110);
-      speaker.say(line, { muted: sound.isMuted(), important });
+      sound.playVoice(line.clip, { interrupt: important, rate: line.rate });
     }, delayMs);
   }, []);
-  useEffect(() => () => speaker.stop(), []);
+  useEffect(() => () => sound.stopVoice(), []);
 
   // 即時事件 → 音效與喊牌字樣。
   useEffect(() => {

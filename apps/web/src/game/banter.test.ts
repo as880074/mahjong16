@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { seededRng } from '@mj/rules';
 import { Banter, PERSONAS, personaFor } from './banter';
@@ -51,5 +53,29 @@ describe('垃圾話', () => {
     for (let i = 0; i < 1000; i++) if (b.pick(1, '甲', 'idle', i)) n++;
     expect(n).toBeGreaterThan(20);
     expect(n).toBeLessThan(160);
+  });
+
+  it('每一句台詞都有對應的語音檔,而且是照目前的台詞產生的', () => {
+    const dir = fileURLToPath(new URL('../../public/voice/', import.meta.url));
+    const manifest = JSON.parse(readFileSync(dir + 'manifest.json', 'utf8')) as Record<string, string>;
+    let n = 0;
+    for (const p of PERSONAS) {
+      for (const e of EVENTS) {
+        p.lines[e].forEach((_, i) => {
+          const rel = `${p.id}/${e}-${i}.mp3`;
+          expect(manifest[rel], rel).toBeTruthy();
+          expect(existsSync(dir + rel), rel).toBe(true);
+          expect(statSync(dir + rel).size).toBeGreaterThan(1500);
+          n++;
+        });
+      }
+    }
+    expect(Object.keys(manifest).length).toBe(n);
+  });
+
+  it('挑出的台詞帶著對應的語音檔路徑', () => {
+    const b = new Banter(() => 0, 0, 0);
+    const line = b.pick(2, '甲', 'kong', 0)!;
+    expect(line.clip).toBe(`voice/${line.persona.id}/kong-${line.persona.lines.kong.indexOf(line.text)}.mp3`);
   });
 });

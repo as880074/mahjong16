@@ -34,6 +34,7 @@ class SoundEngine {
     } catch {
       /* 無痕模式等情況存不了就算了 */
     }
+    if (muted) this.stopVoice();
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(muted ? 0 : 0.9, this.ctx.currentTime, 0.02);
     for (const fn of [...this.listeners]) fn();
   }
@@ -58,6 +59,66 @@ class SoundEngine {
     } catch {
       this.ctx = null;
     }
+  }
+
+  private readonly clips = new Map<string, Promise<AudioBuffer | null>>();
+  private voice: AudioBufferSourceNode | null = null;
+
+  private loadClip(url: string): Promise<AudioBuffer | null> {
+    let p = this.clips.get(url);
+    if (!p) {
+      const ctx = this.ctx!;
+      p = fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status)))))
+        .then((data) => ctx.decodeAudioData(data))
+        .catch(() => null);
+      this.clips.set(url, p);
+    }
+    return p;
+  }
+
+  /** 人聲是否正在播。 */
+  voiceBusy(): boolean {
+    return this.voice !== null;
+  }
+
+  stopVoice(): void {
+    try {
+      this.voice?.stop();
+    } catch {
+      /* 已經停了 */
+    }
+    this.voice = null;
+  }
+
+  /**
+   * 播一段人聲音檔(電腦對手講話)。一次只播一句:interrupt 會打斷正在講的,否則有人在講就放棄。
+   * rate 可以微調音高與語速,讓同一種聲線的兩個對手聽起來不一樣。
+   */
+  playVoice(url: string, opts: { interrupt?: boolean; rate?: number } = {}): void {
+    const ctx = this.ctx;
+    if (!ctx || !this.master || this.muted || ctx.state !== 'running') return;
+    if (this.voice && !opts.interrupt) return;
+    const asked = ctx.currentTime;
+    void this.loadClip(url).then((buf) => {
+      // 載太久就不播了:話要跟得上牌局
+      if (!buf || this.muted || !this.master || ctx.currentTime - asked > 1.2) return;
+      if (this.voice) {
+        if (!opts.interrupt) return;
+        this.stopVoice();
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = opts.rate ?? 1;
+      const gain = ctx.createGain();
+      gain.gain.value = 1.15;
+      src.connect(gain).connect(this.master);
+      src.onended = () => {
+        if (this.voice === src) this.voice = null;
+      };
+      this.voice = src;
+      src.start();
+    });
   }
 
   play(name: SoundName): void {
