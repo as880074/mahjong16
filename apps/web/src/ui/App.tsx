@@ -3,6 +3,7 @@ import type { Client } from '../game/client';
 import { syncRoomParam } from '../game/client';
 import { StoreContext, useGame, useStore } from '../game/hooks';
 import { sound } from '../game/sound';
+import { FpsMeter, showFps } from './FpsMeter';
 import { GameScreen } from './GameScreen';
 import { Lobby } from './Lobby';
 import { WaitingRoom } from './WaitingRoom';
@@ -63,6 +64,7 @@ export function App({ client }: { client: Client }) {
       <div className="app">
         <Screens demo={client.demo !== null} />
         <Toast />
+        {showFps() && <FpsMeter />}
       </div>
       <div className="rotate" role="alert">
         <div className="rotate-phone" aria-hidden>

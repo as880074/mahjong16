@@ -6,6 +6,7 @@
  * 每一格的目標都來自最新狀態;動畫只是過場,被打斷或跳過都不影響最後的位置。
  */
 import { useFrame, useThree } from '@react-three/fiber';
+import { fpsProbe } from './fpsProbe';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import {
   CanvasTexture,
@@ -314,6 +315,7 @@ export function Tiles({ placements, viewSeat, animate, lowEnd }: TilesProps) {
     if (caps.instanceColor) caps.instanceColor.needsUpdate = true;
     res.cells.needsUpdate = true;
     dirty.current = moving;
+    fpsProbe.frame(performance.now(), moving);
     if (moving) invalidate();
   });
 
