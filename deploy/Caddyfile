@@ -1,0 +1,14 @@
+# 反向代理:HTTPS、壓縮、WebSocket 轉發。把 example.com 換成正式網域。
+example.com {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	# Node 行程同時供應 API、Socket.IO 與打包好的前端(apps/web/dist)
+	reverse_proxy 127.0.0.1:3001
+}

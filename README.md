@@ -1,1 +1,78 @@
-# mahjong16
+# 十六張
+
+原創的台灣 16 張麻將即時多人網頁遊戲。目標與任務拆分見 [docs/goal.md](docs/goal.md),台數表見 [docs/tai-table.md](docs/tai-table.md)。
+
+## 結構
+
+| 路徑 | 內容 |
+|---|---|
+| `packages/rules` | 純函式規則:牌、胡牌判定、狀態機、算台、電腦對手 |
+| `packages/protocol` | 連線協定型別與執行期驗證 |
+| `apps/server` | Node.js + Socket.IO 權威伺服器 |
+| `apps/web` | React + Three.js 前端 |
+
+## 開發
+
+```bash
+pnpm install
+```
+
+```bash
+pnpm dev:server
+```
+
+```bash
+pnpm dev:web
+```
+
+前端開發伺服器在 <http://localhost:5173>,會把 `/api` 與 `/socket.io` 轉給 3001 埠的伺服器。
+
+## 測試
+
+```bash
+pnpm test
+```
+
+```bash
+pnpm typecheck
+```
+
+端對端測試(真瀏覽器 + 真伺服器:單人練習含重整、四個瀏覽器同桌、斷網 10 秒):
+
+```bash
+pnpm e2e
+```
+
+壓力測試(100 桌同時):
+
+```bash
+pnpm stress
+```
+
+驗收狀態見 [docs/acceptance.md](docs/acceptance.md)。
+
+## 正式執行
+
+```bash
+pnpm build
+```
+
+```bash
+PORT=3001 DATABASE_URL=postgres://user:pass@localhost/mahjong pnpm start
+```
+
+伺服器會一併供應 `apps/web/dist`。沒有設定 `DATABASE_URL` 時使用記憶體儲存(重啟即消失)。反向代理設定範例在 `deploy/Caddyfile`。
+
+## 部署到一台主機(Docker)
+
+需要一台有對外 80/443 埠的主機,以及一個已指向它的網域。在 `deploy/` 目錄執行:
+
+```bash
+DOMAIN=mj.example.com POSTGRES_PASSWORD=請換成自己的密碼 docker compose up -d --build
+```
+
+Caddy 會自動申請 HTTPS 憑證。部署後可用端對端測試驗證正式網址:
+
+```bash
+E2E_URL=https://mj.example.com node e2e/run.cjs
+```
