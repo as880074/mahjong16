@@ -1,0 +1,38 @@
+# 一台主機上的完整部署:Caddy(自動 HTTPS)→ app → PostgreSQL。
+# 用法:把 DOMAIN 換成已指向這台主機的網域,然後在這個目錄執行 docker compose up -d --build
+services:
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: ${DOMAIN:?請設定 DOMAIN,例如 DOMAIN=mj.example.com}
+    volumes:
+      - ./Caddyfile.compose:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on: [app]
+  app:
+    build: ..
+    restart: unless-stopped
+    environment:
+      PORT: "3001"
+      DATABASE_URL: postgres://mj:${POSTGRES_PASSWORD:?請設定 POSTGRES_PASSWORD}@db:5432/mj
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mj
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: mj
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mj"]
+      interval: 5s
+      retries: 10
+volumes:
+  caddy_data:
+  db_data:

@@ -62,3 +62,17 @@ PORT=3001 DATABASE_URL=postgres://user:pass@localhost/mahjong pnpm start
 ```
 
 伺服器會一併供應 `apps/web/dist`。沒有設定 `DATABASE_URL` 時使用記憶體儲存(重啟即消失)。反向代理設定範例在 `deploy/Caddyfile`。
+
+## 部署到一台主機(Docker)
+
+需要一台有對外 80/443 埠的主機,以及一個已指向它的網域。在 `deploy/` 目錄執行:
+
+```bash
+DOMAIN=mj.example.com POSTGRES_PASSWORD=請換成自己的密碼 docker compose up -d --build
+```
+
+Caddy 會自動申請 HTTPS 憑證。部署後可用端對端測試驗證正式網址:
+
+```bash
+E2E_URL=https://mj.example.com node e2e/run.cjs
+```

@@ -11,7 +11,9 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const PORT = Number(process.env.E2E_PORT || 3100);
-const URL = `http://127.0.0.1:${PORT}`;
+/** 設了 E2E_URL 就不自己開伺服器,直接測那個網址(例如經過 HTTPS 反向代理的部署)。 */
+const EXTERNAL = process.env.E2E_URL || null;
+const URL = EXTERNAL || `http://127.0.0.1:${PORT}`;
 const SHOTS = process.env.E2E_SHOTS || null;
 const GPU = ['--ignore-gpu-blocklist', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -21,6 +23,7 @@ function assert(cond, msg) {
 }
 
 async function startServer() {
+  if (EXTERNAL) return { child: { kill() {} }, log: () => '' };
   const child = spawn('node', ['--import', 'tsx', 'src/main.ts'], {
     cwd: path.join(ROOT, 'apps/server'),
     env: { ...process.env, PORT: String(PORT), HOST: '127.0.0.1', BOT_DELAY_MS: process.env.BOT_DELAY_MS || '120' },
@@ -41,7 +44,7 @@ async function startServer() {
 }
 
 async function newPlayer(browser, name, viewport = { width: 1280, height: 720 }) {
-  const ctx = await browser.newContext({ viewport });
+  const ctx = await browser.newContext({ viewport, ignoreHTTPSErrors: true });
   const page = await ctx.newPage();
   const errors = [];
   const sockets = [];
@@ -220,9 +223,58 @@ async function testOffline(browser) {
   return `10 s offline, ${reconnected ? 'socket was dropped and a new one opened' : 'NOTE: browser kept the same socket (offline emulation did not cut it)'}, hand finished「${title}」`;
 }
 
+// ---------------------------------------------------------------- 4. 連打三局(桌機與手機橫向)
+async function threeHands(browser, name, viewport) {
+  const p = await newPlayer(browser, name, viewport);
+  await p.page.goto(URL);
+  await p.page.getByRole('button', { name: /馬上開打/ }).click();
+  const titles = [];
+  const frames = [];
+  for (let hand = 1; hand <= 3; hand++) {
+    await p.page.waitForSelector('.hand-row', { timeout: 15000 });
+    // 量一段動畫期間的畫格率(無頭軟體繪圖,只能當相對參考)
+    frames.push(
+      await p.page.evaluate(
+        () =>
+          new Promise((res) => {
+            let n = 0;
+            const t0 = performance.now();
+            const tick = () => {
+              n++;
+              if (performance.now() - t0 < 2000) requestAnimationFrame(tick);
+              else res(Math.round((n * 1000) / (performance.now() - t0)));
+            };
+            requestAnimationFrame(tick);
+          }),
+      ),
+    );
+    await playUntilResult([p]);
+    await p.page.waitForTimeout(400);
+    titles.push(((await p.page.locator('#result-title').textContent()) || '').trim());
+    // 檢查畫面沒有元素超出視窗(手牌列、操作列、結算)
+    const overflow = await p.page.evaluate(() => {
+      const bad = [];
+      for (const el of document.querySelectorAll('.result, .hand-row, .actions, .hud *')) {
+        const r = el.getBoundingClientRect();
+        if (r.width && (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1)) bad.push(el.className);
+      }
+      return [...new Set(bad)].slice(0, 5);
+    });
+    assert(overflow.length === 0, `elements outside viewport: ${overflow.join(', ')}`);
+    await shot(p.page, `${name}-hand${hand}`);
+    await p.page.getByRole('button', { name: '再來一局' }).click();
+    await p.page.waitForSelector('.result', { state: 'detached', timeout: 10000 });
+  }
+  assert(p.errors.length === 0, 'console errors: ' + p.errors.join(' | '));
+  await p.ctx.close();
+  return `3 hands at ${viewport.width}x${viewport.height}: ${titles.join(' / ')}; ${p.discards} discards, ${p.claims} claims; rAF fps samples ${frames.join(',')} (headless software rendering)`;
+}
+const testDesktop3 = (b) => threeHands(b, 'desktop3', { width: 1280, height: 720 });
+const testPhone3 = (b) => threeHands(b, 'phone3', { width: 844, height: 390 });
+
 (async () => {
   const want = process.argv.slice(2);
-  const tests = { practice: testPractice, multi: testMulti, offline: testOffline };
+  const tests = { practice: testPractice, multi: testMulti, offline: testOffline, desktop3: testDesktop3, phone3: testPhone3 };
   const names = want.length ? want : Object.keys(tests);
   const server = await startServer();
   const browser = await chromium.launch({ args: GPU });
