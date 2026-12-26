@@ -92,13 +92,15 @@ GitHub Pages 只能放靜態檔,所以這個版本**只有單人練習**;朋友�
 你想太久時會講話:畫面出現對話泡泡,同時播放該句的語音(`apps/web/src/game/banter.ts`)。
 牌桌右上角的對話按鈕可以關掉;靜音時只顯示泡泡不出聲。
 
-語音檔在 `apps/web/public/voice/`(149 句,約 1.5 MB),是用開源語音合成模型 Kokoro-82M(Apache-2.0,
-經 sherpa-onnx 執行)預先產生的,不依賴裝置有沒有中文語音。台詞改過之後要重新產生:
+語音檔在 `apps/web/public/voice/`(149 句,約 2.4 MB),是用 Gemini 語音合成預先產生的,遊戲執行時不會連到 Gemini,
+也不依賴裝置有沒有中文語音。台詞改過之後要重新產生(只會重做改過的句子,需要 Gemini API 金鑰,用法見程式開頭說明):
 
 ```bash
 pnpm exec tsx tools/dump-banter.ts > /tmp/banter.json
-python3 tools/gen-voices.py /tmp/banter.json <kokoro-multi-lang-v1_0 模型目錄> apps/web/public/voice
+python3 tools/gen-voices-gemini.py /tmp/banter.json apps/web/public/voice --asr <SenseVoice 模型目錄>
 ```
+
+不用金鑰的替代做法是 `tools/gen-voices.py`(開源模型 Kokoro-82M,Apache-2.0),音色會不同。
 
 測試會檢查每句台詞都有對應的語音檔。
 
