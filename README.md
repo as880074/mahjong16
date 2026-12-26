@@ -104,9 +104,10 @@ python3 tools/gen-voices.py /tmp/banter.json <kokoro-multi-lang-v1_0 模型目�
 
 ## 安裝成 App(PWA)
 
-- **Android(Chrome)**:大廳會出現「安裝」按鈕。
-- **iPhone / iPad**:用 Safari 開啟,點「分享」→「加入主畫面」(iOS 不提供安裝按鈕,只能手動)。
-- LINE、FB 的內建瀏覽器不能安裝,畫面會提示改用 Safari / Chrome。
+- **Android(Chrome)**:進大廳會跳出安裝視窗,按「安裝」即可。
+- **iPhone / iPad**:用 Safari 開啟,安裝視窗會用圖示教你點「分享」→「加入主畫面」(iOS 不允許網頁觸發安裝)。
+- LINE、FB 的內建瀏覽器不能安裝:LINE 可一鍵改用手機瀏覽器開啟,其他則提供複製網址。
+- 按過「先不要」後 7 天內不再自動跳出,仍可從大廳的「安裝」打開;桌機與點房間連結進來時不會跳。
 
 單機版安裝後可完全離線遊玩(首次開啟後約需幾秒在背景存好 149 句語音)。多人版安裝後仍需要網路。
 

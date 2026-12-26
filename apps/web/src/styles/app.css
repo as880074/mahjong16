@@ -1634,3 +1634,62 @@ button {
     display: none;
   }
 }
+
+/* 安裝視窗(要蓋過直向的轉向提示) */
+.sheet-scrim {
+  position: fixed;
+  z-index: 120;
+}
+.sheet {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100vh - 20px);
+  overflow: auto;
+  padding: 20px;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sheet-head img {
+  border-radius: 12px;
+}
+.sheet-head h2 {
+  margin: 0;
+  font-size: 19px;
+}
+.sheet-head p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+.sheet-steps {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.sheet-steps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.sheet-steps b {
+  color: var(--brass);
+}
+.sheet-icon {
+  flex: none;
+  color: var(--brass);
+}
+.sheet-note {
+  margin: 14px 0 0;
+  line-height: 1.6;
+}
+.sheet .dialog-row {
+  margin-top: 18px;
+}

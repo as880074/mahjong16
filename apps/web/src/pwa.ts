@@ -25,6 +25,16 @@ export function installMode(d: Device): InstallMode {
   return isIos(d) ? 'ios' : 'none';
 }
 
+/** 按過「先不要」後多久內不再自動跳出。 */
+export const SNOOZE_MS = 7 * 24 * 3600 * 1000;
+const SNOOZE_KEY = 'mj16.installSnooze';
+
+/** 進大廳時要不要自動跳出安裝視窗:只在手機平板、不是點朋友的房間連結進來、最近沒按過「先不要」。 */
+export function shouldAutoOpen(o: { mode: InstallMode; touch: boolean; search: string; snoozedAt: number; now: number }): boolean {
+  if (o.mode === 'none' || !o.touch || new URLSearchParams(o.search).has('room')) return false;
+  return !(o.snoozedAt > 0 && o.now - o.snoozedAt < SNOOZE_MS);
+}
+
 interface InstallPromptEvent extends Event {
   prompt(): Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -33,14 +43,20 @@ interface InstallPromptEvent extends Event {
 export interface PwaState {
   install: InstallMode;
   ios: boolean;
+  line: boolean;
+  /** 安裝視窗是否打開。 */
+  sheet: boolean;
   updateReady: boolean;
 }
 
 class Pwa {
-  private state: PwaState = { install: 'none', ios: false, updateReady: false };
+  private state: PwaState = { install: 'none', ios: false, line: false, sheet: false, updateReady: false };
   private readonly listeners = new Set<() => void>();
   private promptEvent: InstallPromptEvent | null = null;
   private waiting: ServiceWorker | null = null;
+  private sheet = false;
+  /** 這次開啟已經自動跳過一次。 */
+  private autoOpened = false;
 
   subscribe = (fn: () => void): (() => void) => {
     this.listeners.add(fn);
@@ -56,7 +72,20 @@ class Pwa {
       standalone: nav.standalone === true || matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches,
       canPrompt: this.promptEvent !== null,
     };
-    this.state = { install: installMode(device), ios: isIos(device), updateReady: this.waiting !== null };
+    const install = installMode(device);
+    if (!this.autoOpened) {
+      let snoozedAt = 0;
+      try {
+        snoozedAt = Number(localStorage.getItem(SNOOZE_KEY)) || 0;
+      } catch {
+        /* 讀不到就當沒按過 */
+      }
+      if (shouldAutoOpen({ mode: install, touch: matchMedia('(pointer: coarse)').matches, search: location.search, snoozedAt, now: Date.now() })) {
+        this.autoOpened = true;
+        this.sheet = true;
+      }
+    }
+    this.state = { install, ios: isIos(device), line: /\bLine\//.test(device.ua), sheet: this.sheet, updateReady: this.waiting !== null };
     for (const fn of this.listeners) fn();
   }
 
@@ -102,12 +131,46 @@ class Pwa {
     if (!saver) setTimeout(() => ready.active?.postMessage('fill-voice'), 4000);
   }
 
+  openSheet(): void {
+    this.sheet = true;
+    this.refresh();
+  }
+
+  dismissSheet(): void {
+    this.sheet = false;
+    try {
+      localStorage.setItem(SNOOZE_KEY, String(Date.now()));
+    } catch {
+      /* 存不了就下次再問 */
+    }
+    this.refresh();
+  }
+
+  /** LINE 看到 openExternalBrowser=1 會改用手機的預設瀏覽器開啟。 */
+  openExternal(): void {
+    const url = new URL(location.href);
+    url.searchParams.set('openExternalBrowser', '1');
+    location.href = url.toString();
+  }
+
+  async copyLink(): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      return true;
+    } catch {
+      window.prompt('請複製這個網址', location.href);
+      return false;
+    }
+  }
+
   async install(): Promise<void> {
     const e = this.promptEvent;
     if (!e) return;
     this.promptEvent = null; // 同一個事件只能用一次
     await e.prompt();
-    await e.userChoice;
+    const { outcome } = await e.userChoice;
+    if (outcome === 'dismissed') return this.dismissSheet();
+    this.sheet = false;
     this.refresh();
   }
 

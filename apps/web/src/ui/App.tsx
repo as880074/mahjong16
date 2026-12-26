@@ -5,7 +5,7 @@ import { StoreContext, useGame, useStore } from '../game/hooks';
 import { sound } from '../game/sound';
 import { FpsMeter, showFps } from './FpsMeter';
 import { GameScreen } from './GameScreen';
-import { InstallHint } from './InstallHint';
+import { InstallHint, InstallSheet } from './InstallHint';
 import { Lobby } from './Lobby';
 import { WaitingRoom } from './WaitingRoom';
 import '../styles/app.css';
@@ -75,6 +75,7 @@ export function App({ client }: { client: Client }) {
         <small>十六張的牌桌需要寬一點的畫面。轉不過去的話,請關掉手機的方向鎖定</small>
         <InstallHint />
       </div>
+      <InstallSheet />
     </StoreContext.Provider>
   );
 }

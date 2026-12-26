@@ -125,35 +125,52 @@ async function playHand(page) {
   }
   await ctx.close();
 
-  await test('hints', async () => {
+  await test('install-sheet', async () => {
     const seen = [];
     for (const [name, ua, vp, want] of [
       ['ios-landscape', IPHONE, { width: 844, height: 390 }, /加入主畫面/],
       ['ios-se-landscape', IPHONE, { width: 667, height: 375 }, /加入主畫面/],
       ['ios-portrait', IPHONE, { width: 390, height: 844 }, /加入主畫面/],
-      ['line', IPHONE + ' Safari Line/14.19.0', { width: 390, height: 844 }, /Safari/],
-      ['android', undefined, { width: 844, height: 390 }, /離線也能玩/],
+      ['line', IPHONE + ' Safari Line/14.19.0', { width: 390, height: 844 }, /用瀏覽器開啟/],
+      ['android', undefined, { width: 844, height: 390 }, /先不要安裝/],
+      ['android-portrait', undefined, { width: 390, height: 844 }, /先不要安裝/],
     ]) {
       const c = await browser.newContext({ ...phone, viewport: vp, userAgent: ua });
       const p = await c.newPage();
-      await p.goto(base);
-      if (name === 'android')
-        await p.evaluate(() => {
+      const fire = () =>
+        p.evaluate(() => {
           const e = new Event('beforeinstallprompt', { cancelable: true });
           e.prompt = async () => void (window.__prompted = true);
           e.userChoice = Promise.resolve({ outcome: 'accepted' });
           window.dispatchEvent(e);
         });
-      const hint = p.locator('.install:visible');
-      await hint.waitFor({ timeout: 10000 });
-      assert.match(await hint.textContent(), want);
-      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `pwa-${name}.png`) });
-      const box = await hint.boundingBox();
-      if (name === 'android') {
-        await hint.getByRole('button').click();
-        assert.equal(await p.evaluate(() => window.__prompted), true);
+      const android = name.startsWith('android');
+      await p.goto(base);
+      if (android) await fire();
+      const sheet = p.locator('.sheet');
+      await sheet.waitFor({ timeout: 10000 }); // 自動跳出
+      assert.match(await sheet.textContent(), want);
+      const box = await sheet.boundingBox();
+      assert.ok(box.y >= 0 && box.y + box.height <= vp.height, `${name} fits the screen`);
+      if (SHOTS) await p.waitForTimeout(500); // 等淡入結束
+      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `sheet-${name}.png`) });
+      if (android) {
+        await sheet.getByRole('button', { name: '安裝', exact: true }).click();
+        await sheet.waitFor({ state: 'detached' });
+        assert.equal(await p.evaluate(() => window.__prompted), true, 'native prompt opened');
+      } else if (name === 'line') {
+        await sheet.getByRole('button', { name: '用瀏覽器開啟' }).click();
+        await p.waitForURL(/openExternalBrowser=1/);
+      } else {
+        await sheet.getByRole('button', { name: '知道了' }).click();
+        await sheet.waitFor({ state: 'detached' });
+        await p.reload();
+        await p.locator('.install:visible button').waitFor();
+        assert.equal(await sheet.count(), 0, 'snoozed after dismissal');
+        await p.locator('.install:visible button').click(); // 仍可從大廳手動打開
+        await sheet.waitFor();
       }
-      seen.push(`${name}@${Math.round(box.y + box.height)}/${vp.height}`);
+      seen.push(name);
       await c.close();
     }
     return seen.join(' ');
