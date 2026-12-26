@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { AiLevel } from '@mj/rules';
 import { useGame, useStore } from '../game/hooks';
 import { isLocalOnly, syncRoomParam } from '../game/client';
+import { InstallHint } from './InstallHint';
 import { Logo } from './icons';
 import { TileView } from './Tile';
 
@@ -76,7 +77,7 @@ export function Lobby() {
             <p className="brand-sub">台灣麻將 · 打開就能打</p>
           </div>
         </div>
-        <p className="brand-copy">不用下載、不用註冊。一個人可以找電腦練手,也可以開一桌把連結丟給朋友。</p>
+        <p className="brand-copy">{localOnly ? '不用註冊,沒有網路也能玩。三家電腦會吃碰槓,也會嘴你。' : '不用下載、不用註冊。一個人可以找電腦練手,也可以開一桌把連結丟給朋友。'}</p>
         <div className="showcase" aria-hidden>
           {SHOWCASE.map((t, i) => (
             <TileView key={i} tile={t} decorative className={i === 16 ? 'showcase-last' : undefined} />
@@ -84,7 +85,7 @@ export function Lobby() {
         </div>
         <p className={`conn conn-${conn}`} role="status">
           <span className="conn-dot" />
-          {online ? `已連線${guest ? ` · ${guest.name}` : ''}` : conn === 'offline' ? '連不上伺服器,持續重試中…' : '連線中…'}
+          {localOnly ? '單機版・可離線遊玩' : online ? `已連線${guest ? ` · ${guest.name}` : ''}` : conn === 'offline' ? '連不上伺服器,持續重試中…' : '連線中…'}
         </p>
       </section>
 
@@ -161,6 +162,7 @@ export function Lobby() {
         </div>
           </>
         )}
+        <InstallHint updates />
       </section>
     </main>
   );

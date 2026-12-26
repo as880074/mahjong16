@@ -10,6 +10,7 @@
     "dev:web": "pnpm --filter @mj/web dev",
     "start": "pnpm --filter @mj/server start",
     "e2e": "pnpm build && node e2e/run.cjs",
+    "e2e:pwa": "VITE_STATIC=1 pnpm build && node e2e/pwa.cjs",
     "stress": "cd apps/server && node --expose-gc --import tsx src/stress.ts 100 6"
   },
   "devDependencies": {

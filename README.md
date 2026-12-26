@@ -101,3 +101,16 @@ python3 tools/gen-voices.py /tmp/banter.json <kokoro-multi-lang-v1_0 模型目�
 ```
 
 測試會檢查每句台詞都有對應的語音檔。
+
+## 安裝成 App(PWA)
+
+- **Android(Chrome)**:大廳會出現「安裝」按鈕。
+- **iPhone / iPad**:用 Safari 開啟,點「分享」→「加入主畫面」(iOS 不提供安裝按鈕,只能手動)。
+- LINE、FB 的內建瀏覽器不能安裝,畫面會提示改用 Safari / Chrome。
+
+單機版安裝後可完全離線遊玩(首次開啟後約需幾秒在背景存好 149 句語音)。多人版安裝後仍需要網路。
+
+- `apps/web/public/manifest.webmanifest`:名稱、圖示、全螢幕、橫向。圖示由 `node tools/gen-icons.cjs` 產生。
+- `apps/web/pwa/`:離線快取。打包時依檔案內容自動算版本,不用手動改版號。
+- 改版流程:新版在背景下載,大廳出現「更新」按鈕才切換,不會打斷進行中的牌局。
+- 測試:`pnpm e2e:pwa`(安裝條件、關掉伺服器後離線打完一局、改版更新、各平台引導)。

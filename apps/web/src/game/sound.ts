@@ -55,7 +55,8 @@ class SoundEngine {
         const data = this.noise.getChannelData(0);
         for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       }
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      // iOS 來電或切到背景後會變成 'interrupted',不只 'suspended'
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => {});
     } catch {
       this.ctx = null;
     }
