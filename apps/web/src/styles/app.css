@@ -21,6 +21,8 @@
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
+  /* 牌寬預設值 */
+  --tw: 40px;
   color-scheme: dark;
 }
 
@@ -91,7 +93,7 @@ button {
 
 /* ---------- 牌 ---------- */
 .tile {
-  --tw: 40px;
+  /* 牌寬 --tw 由外層決定(牌桌依螢幕計算);這裡不能設定,否則會蓋掉外層的值 */
   flex: none;
   display: inline-block;
   width: var(--tw);
@@ -578,6 +580,18 @@ button {
   --gap: 2px;
   --tw: min(62px, calc((100vw - 2 * var(--side) - 16 * var(--gap)) / 17.5), 15.5vh);
   --hand-h: calc(var(--tw) * 1.5 + 8px + var(--safe-b));
+}
+/* 平板與桌機:高度夠,手牌撐滿寬度;9.2vh 是避免矮視窗時蓋到牌桌 */
+@media (min-height: 521px) {
+  .game {
+    --tw: min(76px, calc((100vw - 2 * var(--side) - 16 * var(--gap)) / 17.5), 9.2vh);
+  }
+  .tile-xs {
+    --tw: 30px;
+  }
+  .tile-sm {
+    --tw: 42px;
+  }
 }
 .scene-layer {
   position: absolute;
@@ -1692,4 +1706,48 @@ button {
 }
 .sheet .dialog-row {
   margin-top: 18px;
+}
+
+/* 平板:觸控目標與文字放大 */
+@media (min-height: 521px) and (pointer: coarse) {
+  /* 上方兩角收成兩排,才不會蓋到對手的副露 */
+  .tools {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+  .round {
+    flex-wrap: wrap;
+    max-width: 150px;
+    row-gap: 0;
+    padding-top: 5px;
+    padding-bottom: 5px;
+  }
+  .round-sep {
+    display: none;
+  }
+  .tool {
+    min-width: 54px;
+    height: 48px;
+  }
+  .act {
+    min-width: 76px;
+    height: 62px;
+    font-size: 29px;
+  }
+  .act-pass {
+    font-size: 21px;
+  }
+  .actions-ctx,
+  .actions-note {
+    font-size: 17px;
+  }
+  .plate-name {
+    font-size: 16px;
+  }
+  .plate-meta {
+    font-size: 15px;
+  }
+  .bubble {
+    font-size: 18px;
+  }
 }

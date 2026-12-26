@@ -63,9 +63,10 @@ export function projectPoint(
 }
 
 function elevationFor(aspect: number): number {
-  // 越寬的畫面(手機橫向)視線壓得越低,桌子在垂直方向佔得少,牌才夠大。
-  const k = Math.max(0, Math.min(1, (aspect - 1.2) / (2.2 - 1.2)));
-  return ((60 - 22 * k) * Math.PI) / 180;
+  // 平板(4:3)到桌機(16:9)用 47°:再高牌會變窄,再低牌面會被壓扁。
+  // 更寬的畫面(手機橫向)視線再壓低,桌子在垂直方向佔得少,牌才夠大。
+  const k = Math.max(0, Math.min(1, (aspect - 1.78) / (2.2 - 1.78)));
+  return ((47 - 9 * k) * Math.PI) / 180;
 }
 
 export function fitCamera(aspect: number, bottomReserve = BOTTOM_RESERVE): CameraFit {

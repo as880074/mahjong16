@@ -71,8 +71,8 @@ export function App({ client }: { client: Client }) {
         <div className="rotate-phone" aria-hidden>
           <span />
         </div>
-        <p>請將手機轉為橫向</p>
-        <small>十六張的牌桌需要寬一點的畫面。轉不過去的話,請關掉手機的方向鎖定</small>
+        <p>請將裝置轉為橫向</p>
+        <small>十六張的牌桌需要寬一點的畫面。轉不過去的話,請關掉方向鎖定</small>
         <InstallHint />
       </div>
       <InstallSheet />
